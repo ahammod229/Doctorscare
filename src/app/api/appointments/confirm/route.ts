@@ -1,26 +1,32 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth'
 
 export async function POST(req: Request) {
   try {
-    const { appointmentId } = await req.json()
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+    }
 
+    const { appointmentId } = await req.json()
     if (!appointmentId) {
       return NextResponse.json({ error: 'appointmentId is required' }, { status: 400 })
     }
 
     const appointment = await db.appointment.findUnique({ where: { id: appointmentId } })
-
     if (!appointment) {
       return NextResponse.json({ error: 'Appointment not found' }, { status: 404 })
     }
 
-    if (appointment.status === 'CANCELLED') {
-      return NextResponse.json({ error: 'Cannot confirm a cancelled appointment' }, { status: 400 })
+    const isOwnerDoctor = sessionUser.role === 'DOCTOR' && sessionUser.doctor?.id === appointment.doctorId
+    const isAdmin = sessionUser.role === 'ADMIN'
+    if (!isOwnerDoctor && !isAdmin) {
+      return NextResponse.json({ error: 'Only the assigned doctor or admin can confirm appointments' }, { status: 403 })
     }
 
-    if (appointment.status === 'CONFIRMED') {
-      return NextResponse.json({ error: 'Appointment is already confirmed' }, { status: 400 })
+    if (appointment.status !== 'PENDING') {
+      return NextResponse.json({ error: `Cannot confirm an appointment with status ${appointment.status}` }, { status: 400 })
     }
 
     const updated = await db.appointment.update({

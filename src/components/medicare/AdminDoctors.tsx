@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Stethoscope, Plus, Trash2, Edit, Search, GraduationCap, Briefcase, Banknote } from 'lucide-react'
 
 export function AdminDoctors() {
-  const { doctors, loadDoctors, departments, loadDepartments, showToast } = useApp()
+  const { doctors, loadDoctors, departments, loadDepartments, showToast, api } = useApp()
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<any>(null)
@@ -20,13 +20,6 @@ export function AdminDoctors() {
   useEffect(() => { loadDoctors(); loadDepartments() }, [])
 
   const filtered = doctors.filter(d => d.user.name.toLowerCase().includes(search.toLowerCase()) || d.specialty.toLowerCase().includes(search.toLowerCase()))
-
-  const api = async (url: string, options?: RequestInit) => {
-    const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Failed')
-    return data
-  }
 
   const handleSave = async () => {
     try {

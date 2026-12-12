@@ -1,8 +1,14 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth'
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const today = new Date().toISOString().split('T')[0]
 
     const [
@@ -39,7 +45,6 @@ export async function GET() {
       }),
     ])
 
-    // Calculate total revenue from completed appointments
     const completedWithFee = await db.appointment.findMany({
       where: { status: 'COMPLETED' },
       include: { doctor: { select: { fee: true } } },

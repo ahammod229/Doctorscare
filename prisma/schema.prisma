@@ -26,6 +26,11 @@ model User {
   doctor              Doctor?
   prescriptions       Prescription[] @relation("DoctorPrescriptions")
   documents           PatientDocument[] @relation("PatientDocuments")
+  aiConversations     AiConversation[]
+  aiAuditLogs         AiAuditLog[]
+  documentAnalyses    DocumentAnalysis[]
+  healthMetrics       HealthMetric[]
+  notifications       Notification[]
 }
 
 model Doctor {
@@ -75,6 +80,7 @@ model Appointment {
   patient      User     @relation("PatientAppointments", fields: [patientId], references: [id])
   doctor       Doctor   @relation(fields: [doctorId], references: [id])
   prescription Prescription?
+  intakeBrief  AppointmentIntake?
 }
 
 model Prescription {
@@ -106,12 +112,124 @@ model DoctorTimeSlot {
 }
 
 model PatientDocument {
+  id         String   @id @default(cuid())
+  patientId  String
+  title      String
+  fileData   String   // Base64 data URL (or empty when sourceMode is PASTE_TEXT)
+  fileType   String   // MIME type e.g. application/pdf, image/png, text/plain
+  sourceMode String   @default("UPLOAD") // UPLOAD, PASTE_IMAGE, PASTE_TEXT
+  rawText    String?  // Pasted clinical/lab text if pasted directly
+  createdAt  DateTime @default(now())
+
+  patient    User              @relation("PatientDocuments", fields: [patientId], references: [id], onDelete: Cascade)
+  analysis   DocumentAnalysis?
+}
+
+model DocumentAnalysis {
+  id                 String   @id @default(cuid())
+  documentId         String   @unique
+  patientId          String
+  documentType       String   @default("Medical Report")
+  riskLevel          String   @default("NORMAL") // NORMAL, ATTENTION, URGENT
+  doctorSummary      String
+  patientSummary     String
+  extractedMetrics   String   @default("[]") // JSON: [{ name, value, unit, referenceRange, status }]
+  keyFindings        String   @default("[]") // JSON: string[]
+  abnormalFlags      String   @default("[]") // JSON: string[]
+  suggestedQuestions String   @default("[]") // JSON: string[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  document PatientDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  patient  User            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model AppointmentIntake {
+  id                String   @id @default(cuid())
+  appointmentId     String   @unique
+  patientId         String
+  doctorId          String
+  urgencyLevel      String   @default("ROUTINE") // ROUTINE, PRIORITY, URGENT
+  clinicalBrief     String
+  relevantFlags     String   @default("[]") // JSON: string[]
+  recommendedWorkup String   @default("[]") // JSON: string[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model HealthMetric {
+  id             String   @id @default(cuid())
+  patientId      String
+  sourceDocId    String?
+  metricName     String
+  value          String
+  unit           String?
+  referenceRange String?
+  status         String   @default("NORMAL") // NORMAL, HIGH, LOW, CRITICAL
+  recordedAt     DateTime @default(now())
+
+  patient User @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
   id        String   @id @default(cuid())
-  patientId String
+  userId    String
   title     String
-  fileData  String   // Base64 string of the file
-  fileType  String   // MIME type e.g. application/pdf, image/png
+  message   String
+  type      String   @default("INFO") // INFO, SUCCESS, WARNING, URGENT
+  isRead    Boolean  @default(false)
+  linkView  String?
   createdAt DateTime @default(now())
 
-  patient   User @relation("PatientDocuments", fields: [patientId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  isEncrypted Boolean  @default(false)
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AiConversation {
+  id        String      @id @default(cuid())
+  userId    String?
+  userRole  String      @default("GUEST")
+  title     String      @default("Doctors Care AI")
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user      User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  AiMessage[]
+}
+
+model AiMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  sender         String         // USER, ASSISTANT, SYSTEM
+  content        String
+  toolCalls      String?        // JSON array of tool invocations
+  toolResults    String?        // JSON array of tool execution outputs
+  uiActions      String?        // JSON array of UI cards / navigation actions
+  createdAt      DateTime       @default(now())
+
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model AiAuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  userRole  String
+  action    String
+  targetId  String?
+  details   String?
+  status    String   // SUCCESS, DENIED, FAILED
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 }

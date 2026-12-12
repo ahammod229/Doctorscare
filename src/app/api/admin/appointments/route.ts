@@ -1,13 +1,19 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth'
 
 export async function GET(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
     const date = searchParams.get('date')
     const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '10')
+    const limit = parseInt(searchParams.get('limit') || '50')
 
     const where: any = {}
     if (status) where.status = status

@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { UserPlus, ArrowLeft, Eye, EyeOff } from 'lucide-react'
 
 export function RegisterPage() {
-  const { register, setView } = useApp()
+  const { register, setView, showToast } = useApp()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')

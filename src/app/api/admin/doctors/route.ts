@@ -1,11 +1,18 @@
 import { hash } from 'bcryptjs'
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth'
 
-export async function GET() {
+const SAFE_USER_SELECT = { id: true, name: true, email: true, phone: true, avatar: true }
+
+export async function GET(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
     const doctors = await db.doctor.findMany({
-      include: { user: true, department: true },
+      include: { user: { select: SAFE_USER_SELECT }, department: true },
       orderBy: { createdAt: 'desc' },
     })
     return NextResponse.json(doctors)
@@ -16,19 +23,22 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { name, email, password, phone, specialty, qualification, experience, fee, departmentId, availableDays, startTime, endTime } = await req.json()
 
     if (!name || !email || !password || !specialty || !departmentId) {
       return NextResponse.json({ error: 'name, email, password, specialty, and departmentId are required' }, { status: 400 })
     }
 
-    // Check if department exists
     const department = await db.department.findUnique({ where: { id: departmentId } })
     if (!department) {
       return NextResponse.json({ error: 'Department not found' }, { status: 404 })
     }
 
-    // Check if email already exists
     const existing = await db.user.findUnique({ where: { email } })
     if (existing) {
       return NextResponse.json({ error: 'Email already registered' }, { status: 409 })
@@ -54,7 +64,7 @@ export async function POST(req: Request) {
           startTime: startTime || '09:00',
           endTime: endTime || '17:00',
         },
-        include: { user: true, department: true },
+        include: { user: { select: SAFE_USER_SELECT }, department: true },
       })
     })
 
@@ -66,6 +76,11 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { doctorId, name, email, password, phone, specialty, qualification, experience, fee, departmentId, availableDays, startTime, endTime } = await req.json()
 
     if (!doctorId) {
@@ -77,13 +92,12 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Doctor not found' }, { status: 404 })
     }
 
-    let hashedPassword = undefined
+    let hashedPassword: string | undefined = undefined
     if (password && password.trim() !== '') {
       hashedPassword = await hash(password, 10)
     }
 
     const updated = await db.$transaction(async (tx) => {
-      // Update user fields
       await tx.user.update({
         where: { id: doctor.userId },
         data: {
@@ -94,7 +108,6 @@ export async function PUT(req: Request) {
         },
       })
 
-      // Update doctor fields
       return tx.doctor.update({
         where: { id: doctorId },
         data: {
@@ -107,7 +120,7 @@ export async function PUT(req: Request) {
           ...(startTime && { startTime }),
           ...(endTime && { endTime }),
         },
-        include: { user: true, department: true },
+        include: { user: { select: SAFE_USER_SELECT }, department: true },
       })
     })
 
@@ -119,15 +132,30 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { doctorId } = await req.json()
 
     if (!doctorId) {
       return NextResponse.json({ error: 'doctorId is required' }, { status: 400 })
     }
 
-    const doctor = await db.doctor.findUnique({ where: { id: doctorId } })
+    const doctor = await db.doctor.findUnique({
+      where: { id: doctorId },
+      include: { _count: { select: { appointments: true } } },
+    })
     if (!doctor) {
       return NextResponse.json({ error: 'Doctor not found' }, { status: 404 })
+    }
+
+    if (doctor._count.appointments > 0) {
+      return NextResponse.json(
+        { error: 'Cannot delete doctor with existing appointments. Cancel or reassign appointments first.' },
+        { status: 400 }
+      )
     }
 
     await db.$transaction(async (tx) => {

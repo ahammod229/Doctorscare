@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth'
 
 export async function GET() {
   try {
@@ -15,6 +16,11 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { name, description, icon } = await req.json()
 
     if (!name) {
@@ -38,6 +44,11 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { id, name, description, icon } = await req.json()
 
     if (!id) {
@@ -49,7 +60,6 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Department not found' }, { status: 404 })
     }
 
-    // If name is being changed, check uniqueness
     if (name && name !== department.name) {
       const existing = await db.department.findUnique({ where: { name } })
       if (existing) {
@@ -74,6 +84,11 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser || sessionUser.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
     const { id } = await req.json()
 
     if (!id) {

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Users, Stethoscope, Calendar, Banknote, Building2, CheckCircle2, XCircle, Clock, Plus, Trash2, Edit, TrendingUp, AlertCircle, FileText } from 'lucide-react'
+import { Users, Stethoscope, Calendar, Banknote, Building2, CheckCircle2, XCircle, Clock, Plus, Trash2, Edit, TrendingUp, AlertCircle, FileText, Sparkles } from 'lucide-react'
 
 const statusColor: Record<string, string> = {
   PENDING: 'bg-amber-100 text-amber-700', CONFIRMED: 'bg-blue-100 text-blue-700',
@@ -78,6 +78,9 @@ export function AdminDashboard() {
             </Button>
             <Button variant="outline" className="w-full justify-start text-sky-600 border-sky-200 hover:bg-sky-50" onClick={() => setView('admin-appointments')}>
               <Calendar className="w-4 h-4 mr-2" /> All Appointments
+            </Button>
+            <Button variant="outline" className="w-full justify-start text-violet-600 border-violet-200 hover:bg-violet-50" onClick={() => setView('admin-ai-settings')}>
+              <Sparkles className="w-4 h-4 mr-2" /> Gemini AI Settings & Logs
             </Button>
           </CardContent>
         </Card>

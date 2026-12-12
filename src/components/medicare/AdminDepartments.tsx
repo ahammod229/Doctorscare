@@ -10,19 +10,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Building2, Plus, Trash2, Edit, Stethoscope } from 'lucide-react'
 
 export function AdminDepartments() {
-  const { departments, loadDepartments, showToast } = useApp()
+  const { departments, loadDepartments, showToast, api } = useApp()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Department | null>(null)
   const [form, setForm] = useState({ name: '', description: '', icon: '' })
 
   useEffect(() => { loadDepartments() }, [])
-
-  const api = async (url: string, options?: RequestInit) => {
-    const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error || 'Failed')
-    return data
-  }
 
   const handleSave = async () => {
     try {

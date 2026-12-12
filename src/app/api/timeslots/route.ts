@@ -48,9 +48,10 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Doctor not found' }, { status: 404 })
     }
 
-    const dateObj = new Date(date + 'T00:00:00')
+    const [y, m, d] = date.split('-').map(Number)
+    const dateObj = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    const dayName = dayNames[dateObj.getDay()]
+    const dayName = dayNames[dateObj.getUTCDay()]
 
     const availableDays = doctor.availableDays.split(',').map((d: string) => d.trim())
     if (!availableDays.includes(dayName)) {

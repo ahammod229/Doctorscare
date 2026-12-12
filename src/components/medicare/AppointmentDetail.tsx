@@ -1,12 +1,13 @@
 'use client'
 import { useApp } from './AppContext'
+import { escapeHtml } from '@/lib/auth-client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Calendar, Clock, User, FileText, HeartPulse } from 'lucide-react'
+import { ArrowLeft, Calendar, Clock, User, FileText, HeartPulse, Sparkles } from 'lucide-react'
 
 export function AppointmentDetail() {
-  const { user, selectedAppointment: apt, setView } = useApp()
+  const { user, selectedAppointment: apt, setView, openAiWithPrompt } = useApp()
   if (!apt) return null
 
   const statusColor: Record<string, string> = {
@@ -53,20 +54,20 @@ export function AppointmentDetail() {
                 </div>
               </div>
               <div class="doc-info">
-                <div class="doc-name">${apt.doctor?.user?.name || 'Doctor'}</div>
-                <div class="doc-spec">${apt.doctor?.specialty || ''}</div>
-                <div class="doc-spec">${apt.doctor?.department?.name || ''}</div>
+                <div class="doc-name">${escapeHtml(apt.doctor?.user?.name || 'Doctor')}</div>
+                <div class="doc-spec">${escapeHtml(apt.doctor?.specialty || '')}</div>
+                <div class="doc-spec">${escapeHtml(apt.doctor?.department?.name || '')}</div>
               </div>
             </div>
             
             <div class="patient-info">
               <div>
-                <strong>Patient:</strong> ${apt.patient?.name || 'N/A'}<br>
-                <span style="color: #64748b; font-size: 14px;">Phone: ${apt.patient?.phone || 'N/A'}</span>
+                <strong>Patient:</strong> ${escapeHtml(apt.patient?.name || 'N/A')}<br>
+                <span style="color: #64748b; font-size: 14px;">Phone: ${escapeHtml(apt.patient?.phone || 'N/A')}</span>
               </div>
               <div style="text-align: right;">
-                <strong>Date:</strong> ${apt.date}<br>
-                <span style="color: #64748b; font-size: 14px;">Appt ID: ${apt.id.slice(0, 8)}</span>
+                <strong>Date:</strong> ${escapeHtml(apt.date)}<br>
+                <span style="color: #64748b; font-size: 14px;">Appt ID: ${escapeHtml(apt.id.slice(0, 8))}</span>
               </div>
             </div>
 
@@ -74,26 +75,26 @@ export function AppointmentDetail() {
 
             <div class="section">
               <div class="section-title">Diagnosis</div>
-              <div style="font-size: 16px;">${apt.prescription.diagnosis}</div>
+              <div style="font-size: 16px;">${escapeHtml(apt.prescription.diagnosis)}</div>
             </div>
 
             <div class="section">
               <div class="section-title">Medications</div>
               <ul class="meds">
-                ${apt.prescription.medications.split('\n').map(m => `<li>${m}</li>`).join('')}
+                ${apt.prescription.medications.split('\n').map(m => `<li>${escapeHtml(m)}</li>`).join('')}
               </ul>
             </div>
 
             ${apt.prescription.instructions ? `
             <div class="section">
               <div class="section-title">Instructions</div>
-              <div>${apt.prescription.instructions}</div>
+              <div>${escapeHtml(apt.prescription.instructions)}</div>
             </div>` : ''}
 
             ${apt.prescription.followUpDate ? `
             <div class="section">
               <div class="section-title">Follow-up</div>
-              <div style="font-weight: bold; color: #0ea5e9;">${apt.prescription.followUpDate}</div>
+              <div style="font-weight: bold; color: #0ea5e9;">${escapeHtml(apt.prescription.followUpDate)}</div>
             </div>` : ''}
 
             <div class="signature">
@@ -118,9 +119,9 @@ export function AppointmentDetail() {
   }
 
   const handleBack = () => {
-    if (user?.role === 'DOCTOR') setView('doctor')
-    else if (user?.role === 'ADMIN') setView('admin')
-    else setView('patient')
+    if (user?.role === 'DOCTOR') setView('doctor-dashboard')
+    else if (user?.role === 'ADMIN') setView('admin-dashboard')
+    else setView('patient-dashboard')
   }
 
   return (
@@ -174,9 +175,23 @@ export function AppointmentDetail() {
                   <h3 className="font-bold text-emerald-700 flex items-center gap-2">
                     <HeartPulse className="w-5 h-5" /> Prescription
                   </h3>
-                  <Button size="sm" variant="outline" className="h-8 text-xs bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={handlePrintRx}>
-                    Print Prescription
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs bg-white text-violet-600 border-violet-200 hover:bg-violet-50"
+                      onClick={() =>
+                        openAiWithPrompt(
+                          `আমার ${apt.date} তারিখের (${apt.doctor?.user?.name || 'Doctor'}) প্রেসক্রিপশনটা (appointmentId: ${apt.id}) সহজ ভাষায় বুঝিয়ে দাও—কী রোগ নির্ণয় হয়েছে এবং প্রতিটি ওষুধ কখন কীভাবে খেতে হবে।`
+                        )
+                      }
+                    >
+                      <Sparkles className="w-3.5 h-3.5 mr-1" /> Explain with AI
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 text-xs bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={handlePrintRx}>
+                      Print Prescription
+                    </Button>
+                  </div>
                 </div>
                 <div className="space-y-3 text-sm">
                   <div>

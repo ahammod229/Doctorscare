@@ -1,22 +1,23 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { hash, compare } from 'bcryptjs'
+import { getSessionUser, setSessionCookie } from '@/lib/auth'
 
 export async function PUT(req: Request) {
   try {
-    const { userId, name, email, phone, currentPassword, newPassword } = await req.json()
-
-    if (!userId) {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+    const sessionUser = await getSessionUser(req)
+    if (!sessionUser) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     }
 
-    const user = await db.user.findUnique({ where: { id: userId } })
+    const { name, email, phone, currentPassword, newPassword } = await req.json()
+
+    const user = await db.user.findUnique({ where: { id: sessionUser.id } })
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // If changing password, verify current password
-    let hashedPassword = undefined
+    let hashedPassword: string | undefined = undefined
     if (newPassword && newPassword.trim() !== '') {
       if (!currentPassword) {
         return NextResponse.json({ error: 'Current password is required to set a new password' }, { status: 400 })
@@ -25,10 +26,12 @@ export async function PUT(req: Request) {
       if (!valid) {
         return NextResponse.json({ error: 'Current password is incorrect' }, { status: 401 })
       }
+      if (newPassword.length < 6) {
+        return NextResponse.json({ error: 'New password must be at least 6 characters' }, { status: 400 })
+      }
       hashedPassword = await hash(newPassword, 10)
     }
 
-    // If changing email, check uniqueness
     if (email && email !== user.email) {
       const existing = await db.user.findUnique({ where: { email } })
       if (existing) {
@@ -37,7 +40,7 @@ export async function PUT(req: Request) {
     }
 
     const updated = await db.user.update({
-      where: { id: userId },
+      where: { id: sessionUser.id },
       data: {
         ...(name && { name }),
         ...(email && { email }),
@@ -47,7 +50,9 @@ export async function PUT(req: Request) {
       select: { id: true, name: true, email: true, phone: true, role: true },
     })
 
-    return NextResponse.json(updated)
+    const res = NextResponse.json(updated)
+    setSessionCookie(res, { id: updated.id, role: updated.role, email: updated.email })
+    return res
   } catch (error: any) {
     return NextResponse.json({ error: error.message || 'Failed to update profile' }, { status: 500 })
   }

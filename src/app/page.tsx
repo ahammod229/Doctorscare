@@ -14,6 +14,8 @@ import { AdminDashboard } from '@/components/medicare/AdminDashboard'
 import { AdminDoctors } from '@/components/medicare/AdminDoctors'
 import { AdminDepartments } from '@/components/medicare/AdminDepartments'
 import { AdminAppointments } from '@/components/medicare/AdminAppointments'
+import { AdminAiSettings } from '@/components/medicare/AdminAiSettings'
+import { AiAssistant } from '@/components/medicare/AiAssistant'
 import { PatientProfile } from '@/components/medicare/PatientProfile'
 import { ForgotPasswordPage } from '@/components/medicare/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/components/medicare/ResetPasswordPage'
@@ -37,6 +39,7 @@ function AppRouter() {
     'admin-doctors': <AdminDoctors />,
     'admin-departments': <AdminDepartments />,
     'admin-appointments': <AdminAppointments />,
+    'admin-ai-settings': <AdminAiSettings />,
   }
 
   return (
@@ -46,6 +49,7 @@ function AppRouter() {
       <main className="flex-1">
         {pages[view] || <LandingPage />}
       </main>
+      <AiAssistant />
       {view === 'landing' && (
         <footer className="bg-slate-900 text-white py-12 px-4 mt-auto border-t border-slate-800">
           <div className="max-w-7xl mx-auto">
