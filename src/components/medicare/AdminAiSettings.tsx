@@ -31,7 +31,7 @@ export function AdminAiSettings() {
   const [configured, setConfigured] = useState(false)
   const [maskedKey, setMaskedKey] = useState<string | null>(null)
   const [source, setSource] = useState<'database' | 'env' | 'none'>('none')
-  const [model, setModel] = useState('gemini-2.5-flash')
+  const [model, setModel] = useState('gemini-3.5-flash-lite')
   const [enabled, setEnabled] = useState(true)
   const [customPromptNote, setCustomPromptNote] = useState('')
   const [availableModels, setAvailableModels] = useState<Array<{ id: string; label: string }>>([])

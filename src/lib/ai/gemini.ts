@@ -1,7 +1,7 @@
 import { GoogleGenAI, type Content, type Part } from '@google/genai'
 import { db } from '@/lib/db'
 import type { AuthenticatedUser } from '@/lib/auth'
-import { getAiConfig } from '@/lib/ai/config'
+import { generateContentWithFallback, getAiConfig } from '@/lib/ai/config'
 import { buildSystemPrompt } from '@/lib/ai/system-prompt'
 import { executeAiTool, getToolDeclarationsForRole, type UiAction } from '@/lib/ai/tools'
 
@@ -131,11 +131,12 @@ export async function runDoctorsCareAgent(input: RunAgentInput): Promise<RunAgen
   }
 
   let finalText = ''
+  let usedModel = config.model
   const maxTurns = 6
 
   for (let turn = 0; turn < maxTurns; turn++) {
-    const response = await ai.models.generateContent({
-      model: config.model,
+    const { response, usedModel: turnModel } = await generateContentWithFallback(ai, {
+      model: usedModel,
       contents,
       config: {
         systemInstruction,
@@ -143,6 +144,7 @@ export async function runDoctorsCareAgent(input: RunAgentInput): Promise<RunAgen
         temperature: 0.25,
       },
     })
+    usedModel = turnModel
 
     const functionCalls = response.functionCalls
     if (!functionCalls || functionCalls.length === 0) {
@@ -206,6 +208,6 @@ export async function runDoctorsCareAgent(input: RunAgentInput): Promise<RunAgen
     reply: finalText,
     uiActions,
     toolsUsed,
-    model: config.model,
+    model: usedModel,
   }
 }

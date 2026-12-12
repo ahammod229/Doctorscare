@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type, type Part } from '@google/genai'
 import { db } from '@/lib/db'
-import { getAiConfig } from '@/lib/ai/config'
+import { generateContentWithFallback, getAiConfig } from '@/lib/ai/config'
 
 export interface ExtractedMetricItem {
   name: string
@@ -71,7 +71,7 @@ Return a structured clinical JSON report with:
     }
   }
 
-  const response = await ai.models.generateContent({
+  const { response } = await generateContentWithFallback(ai, {
     model: config.model,
     contents: [{ role: 'user', parts }],
     config: {
@@ -267,7 +267,7 @@ export async function generateAppointmentIntakeBrief(appointmentId: string) {
     2
   )
 
-  const response = await ai.models.generateContent({
+  const { response } = await generateContentWithFallback(ai, {
     model: config.model,
     contents: `You are preparing a concise, high-signal Pre-Consultation Clinical Brief for ${apt.doctor.user.name} (${apt.doctor.specialty}) before seeing patient ${apt.patient.name}.
 Context:
@@ -350,7 +350,7 @@ export async function checkPrescriptionSafetyWithGemini(params: {
   ])
 
   const ai = new GoogleGenAI({ apiKey: config.apiKey })
-  const response = await ai.models.generateContent({
+  const { response } = await generateContentWithFallback(ai, {
     model: config.model,
     contents: `Review this draft prescription as a clinical decision support check for the prescribing doctor:
 Patient: ${apt.patient.name}
